@@ -1,0 +1,3 @@
+This project is going to be designed as a distributed, microservices-based application. It separates the main business capabilities into Customer, Fraud, and Notification components, while using supporting infrastructure for service routing, service discovery, centralized configuration, asynchronous messaging, distributed tracing, and container deployment.
+
+![high-level-architectural-diagram.png](high-level-architectural-diagram.png)
