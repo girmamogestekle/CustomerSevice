@@ -2,7 +2,7 @@ name: Build and Push to Amazon ECR Service
 
 on:
   push:
-    branches: [aws]
+    branches: [develop]
 
 permissions:
   id-token: write

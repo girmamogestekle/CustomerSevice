@@ -5,12 +5,15 @@ import com.customer.application.repository.CustomerRepository;
 import com.customer.domain.entities.Customer;
 import com.customer.domain.request.CustomerPatchRequest;
 import com.customer.domain.request.CustomerRequest;
+import com.customer.domain.util.KafkaMessage;
 import com.customer.domain.util.CustomerStatus;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.List;
 
@@ -20,6 +23,7 @@ import java.util.List;
 public class CustomerService {
 
     private final CustomerRepository customerRepository;
+    private final KafkaTemplate<String, KafkaMessage> kafkaTemplate;
 
     public Customer createCustomer(CustomerRequest customerRequest){
         log.info("Creating customer with username={}", customerRequest.getUserName());
@@ -29,6 +33,15 @@ public class CustomerService {
         log.debug("Mapped customer request to Customer entity, status={}", customer.getStatus());
         Customer createdCustomer = customerRepository.save(customer);
         log.info("Customer created successfully with id={}", createdCustomer.getId());
+        kafkaPublish(new KafkaMessage(
+                "Customer: " + createdCustomer.getFirstName() + createdCustomer.getLastName() + " created successfully! ",
+                createdCustomer.getId(),
+                createdCustomer.getUserName(),
+                createdCustomer.getEmail(),
+                createdCustomer.getStatus().toString(),
+                LocalDateTime.now()
+        ));
+        log.info("Customer Kafka message published successfully for created new customer with id={}", createdCustomer.getId());
         return createdCustomer;
     }
 
@@ -44,6 +57,15 @@ public class CustomerService {
         log.debug("Mapped customer request to Customer entity and updated Customer Entity, customer={}", customer);
         Customer updatedCustomer = customerRepository.save(customer);
         log.info("Customer updated successfully with id={}", updatedCustomer.getId());
+        kafkaPublish(new KafkaMessage(
+                "Customer: " + updatedCustomer.getFirstName() + updatedCustomer.getLastName() + " updated successfully! ",
+                updatedCustomer.getId(),
+                updatedCustomer.getUserName(),
+                updatedCustomer.getEmail(),
+                updatedCustomer.getStatus().toString(),
+                LocalDateTime.now()
+        ));
+        log.info("Customer Kafka message published successfully for updated customer with id={}", updatedCustomer.getId());
         return updatedCustomer;
     }
 
@@ -59,6 +81,15 @@ public class CustomerService {
         log.debug("Mapped customer patch request to Customer entity and patched Customer Entity, customer={}", customer);
         Customer patchedCustomer = customerRepository.save(customer);
         log.info("Customer patched successfully with id={}", patchedCustomer.getId());
+        kafkaPublish(new KafkaMessage(
+                "Customer: " + patchedCustomer.getFirstName() + patchedCustomer.getLastName() + " patched successfully! ",
+                patchedCustomer.getId(),
+                patchedCustomer.getUserName(),
+                patchedCustomer.getEmail(),
+                patchedCustomer.getStatus().toString(),
+                LocalDateTime.now()
+        ));
+        log.info("Customer Kafka message published successfully for patched customer with id={}", patchedCustomer.getId());
         return patchedCustomer;
     }
 
@@ -68,6 +99,15 @@ public class CustomerService {
         Customer customer = findCustomerById(id);
         customerRepository.delete(customer);
         log.info("Customer deleted with id={}", id);
+        kafkaPublish(new KafkaMessage(
+                "Customer: " + customer.getFirstName() + customer.getLastName() + " deleted successfully! ",
+                customer.getId(),
+                customer.getUserName(),
+                customer.getEmail(),
+                customer.getStatus().toString(),
+                LocalDateTime.now()
+        ));
+        log.info("Customer Kafka message published successfully for deleted customer with id={}", customer.getId());
     }
 
     public Customer findCustomerById(Long id) {
@@ -108,5 +148,9 @@ public class CustomerService {
         customer.setLastName(customerRequest.getLastName());
         customer.setEmail(customerRequest.getEmail());
         return customer;
+    }
+
+    private void kafkaPublish(KafkaMessage kafkaMessage){
+        kafkaTemplate.send("notification", kafkaMessage);
     }
 }
